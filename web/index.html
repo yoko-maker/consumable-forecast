@@ -3,14 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>消耗品ストック予測</title>
+  <title>マイログ</title>
   <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
   <link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
   <link rel="apple-touch-icon" href="./apple-touch-icon.png">
   <meta name="theme-color" content="#3456c7">
-  <meta name="description" content="在庫を数えずに、切らさず・買いすぎずに回す消耗品ストック予測">
+  <meta name="description" content="ストック・家計簿・ギター練習をまとめて記録する、自分用のログアプリ">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="ストック予測">
+  <meta name="apple-mobile-web-app-title" content="マイログ">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -428,6 +429,14 @@
     .row > label > input { max-width: 100%; }
     /* ── ホームのタイル・かんたん記録 ── */
     .tiles { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+    .tile-wide { grid-column: 1 / -1; }
+    /* ギタータブ: 埋め込み画面をタブの帯の下いっぱいに出す（スクロールは埋め込み画面の中で） */
+    #guitar-host { width: 100%; }
+    #guitar-host iframe {
+      display: block; width: 100%; border: 0; background: #fbfcfa;
+      height: calc(100dvh - var(--app-header-h, 47px));
+    }
+    body.guitar-mode { overflow: hidden; }
     .tile {
       position: relative;
       background: var(--c-card); border: 1px solid var(--c-border);
@@ -472,6 +481,19 @@
       border-radius: 99px; padding: 5px 12px; font: inherit; font-size: 0.8rem; cursor: pointer;
     }
     .quick .btn-primary { width: 100%; }
+    .quick-date { display: flex; align-items: center; gap: 6px; }
+    .quick-date-btn {
+      flex: none; width: 40px; height: 36px; border: 1px solid var(--c-border); border-radius: 8px;
+      background: #fff; color: var(--c-text); font: inherit; font-size: 0.8rem; cursor: pointer;
+    }
+    .quick-date-btn:disabled { opacity: .35; cursor: default; }
+    .quick-date-label {
+      flex: 1; height: 36px; border: none; background: none; font: inherit; font-size: 0.95rem;
+      font-weight: 600; color: var(--c-text); cursor: pointer; border-radius: 8px;
+    }
+    .quick-date-label.not-today { background: #fff7e6; color: #b45309; }
+    .quick-date-rel { font-size: 0.75rem; font-weight: 600; color: var(--c-primary); margin-left: 4px; }
+    .quick-date-label.not-today .quick-date-rel { color: #b45309; }
     .quick input[type="number"] { font-size: 1.1rem; padding: 10px 12px; }
     #exp-form .quick-cats { flex-wrap: wrap; overflow: visible; }
     .legacy-note { background: var(--c-bg); border-radius: 8px; padding: 8px 10px; }
@@ -494,12 +516,13 @@
 <body>
 
 <header class="app-header">
-  <h1 class="visually-hidden">消耗品ストック予測</h1>
+  <h1 class="visually-hidden">マイログ</h1>
 
 <nav aria-label="メイン">
   <button class="nav-tab active" data-view="home" aria-current="page">ホーム</button>
   <button class="nav-tab" data-view="stock">ストック</button>
   <button class="nav-tab" data-view="expenses">家計簿</button>
+  <button class="nav-tab" data-view="guitar">ギター</button>
   <button class="nav-tab" data-view="settings">設定</button>
 </nav>
 </header>
@@ -509,6 +532,9 @@
 <main id="main">
   <div class="empty"><p>読み込み中…</p></div>
 </main>
+
+<!-- ギター練習（web/guitar/）を埋め込む場所。guitar-host.js が最初に開いたときに作る -->
+<div id="guitar-host" hidden></div>
 
 <!-- 編集ダイアログ -->
 <dialog id="edit-dialog">
@@ -602,5 +628,6 @@
 <script src="./forecast.js"></script>
 <script src="./app.js"></script>
 <script src="./expenses.js"></script>
+<script src="./guitar-host.js"></script>
 </body>
 </html>

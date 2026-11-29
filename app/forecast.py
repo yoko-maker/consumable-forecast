@@ -88,24 +88,18 @@ def estimate(
     S = current_stock + 1 if m >= 1 else current_stock
 
     if m == 0:
-        # 使用開始記録なし → 在庫数のみ表示、予測なし（事前分布もなければ）。
-        # 未開封も使用中もない（在庫0・使用開始なし）なら、なくなる日は決められないので予測しない
-        # （「記録を消して始め直す」で在庫0にした直後に、すぐ「枯渇超過」と出さないため）
-        if prior_interval_days is None or current_stock <= 0:
-            return ForecastResult(
-                current_stock=current_stock,
-                consumption_rate=None,
-                expected_runout=None,
-                depletion_low=None,
-                depletion_high=None,
-                notify_date=None,
-                learning=False,
-            )
-        # 事前分布申告がある場合は暫定予測
-        interval_hat = prior
-        spread = prior * 0.3
-        last = start or datetime.now()
-        learning = False
+        # 使用開始の記録がない → まだ使い始めていないので予測しない（在庫数だけ表示）。
+        # 以前は登録日（start）から初期消費ペースで暫定予測していたが、使い始める前に
+        # 在庫を足しても「枯渇超過」になってしまうためやめた。start は互換のため受け取るだけ。
+        return ForecastResult(
+            current_stock=current_stock,
+            consumption_rate=None,
+            expected_runout=None,
+            depletion_low=None,
+            depletion_high=None,
+            notify_date=None,
+            learning=False,
+        )
     elif m == 1:
         interval_hat = prior
         spread = prior * 0.3

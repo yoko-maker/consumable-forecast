@@ -9,12 +9,19 @@ const PRECACHE = [
   './forecast.js',
   './app.js',
   './expenses.js',
+  './guitar-host.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-512.png',
   './apple-touch-icon.png',
   './favicon-32.png',
+  './icon.svg',
+  './guitar/index.html',
+  './guitar/app.js',
+  './guitar/core.js',
+  './guitar/style.css',
+  './guitar/icon.svg',
 ];
 
 self.addEventListener('install', (e) => {

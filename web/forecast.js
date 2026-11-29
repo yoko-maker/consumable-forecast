@@ -73,15 +73,12 @@ function estimate(openings, currentStock, {
   let intervalHat, spread, last, learning;
 
   if (m === 0) {
-    // 未開封も使用中もない（在庫0・使用開始なし）なら、なくなる日は決められないので予測しない
-    // （「記録を消して始め直す」で在庫0にした直後に、すぐ「枯渇超過」と出さないため）
-    if (priorIntervalDays == null || currentStock <= 0) {
-      return { currentStock, consumptionRate: null, intervalDays: null, expectedRunout: null,
-               depletionLow: null, depletionHigh: null, notifyDate: null, learning: false,
-               periodStart: null };
-    }
-    intervalHat = prior; spread = prior * 0.3;
-    last = start ? new Date(start) : new Date(); learning = false;
+    // 使用開始の記録がない → まだ使い始めていないので予測しない（在庫数だけ表示）。
+    // 以前は登録日（start）から初期消費ペースで暫定予測していたが、使い始める前に
+    // 在庫を足しても「枯渇超過」になってしまうためやめた。start は互換のため受け取るだけ。
+    return { currentStock, consumptionRate: null, intervalDays: null, expectedRunout: null,
+             depletionLow: null, depletionHigh: null, notifyDate: null, learning: false,
+             periodStart: null };
   } else if (m === 1) {
     intervalHat = prior; spread = prior * 0.3;
     last = new Date(openings[0]); learning = false;
