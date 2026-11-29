@@ -67,13 +67,22 @@
     }
     .brand { display: flex; align-items: center; gap: var(--space-1); color: var(--muted); font-size: .875rem; }
     .brand img { width: 24px; height: 24px; border-radius: 6px; }
-    #navigation { display: grid; gap: var(--space-1); }
+    #navigation { display: grid; gap: var(--space-1); position: relative; }
     .nav-item {
+      position: relative; z-index: 1;
       display: flex; align-items: center; gap: var(--space-2); min-height: 48px; padding: var(--space-1);
       color: var(--muted); border-radius: 8px; text-align: left; width: 100%;
+      transition: color .2s;
     }
-    .nav-item.active { color: var(--ink); background: var(--soft); }
+    .nav-item.active { color: var(--ink); }
     .nav-item:hover { color: var(--ink); }
+    /* 選択中のタブの後ろの丸い帯（sliding pill）。タブを押すとそこへ滑って移る（位置は app.js の movePill） */
+    .nav-pill {
+      position: absolute; top: 0; left: 0; z-index: 0; pointer-events: none;
+      border-radius: 8px; background: var(--soft);
+      transition: transform .34s cubic-bezier(.3, .8, .25, 1), width .34s cubic-bezier(.3, .8, .25, 1), height .34s cubic-bezier(.3, .8, .25, 1), opacity .2s;
+    }
+    .nav-pill.no-anim { transition: none; }
     .app-body { margin-left: 232px; min-height: 100dvh; }
 
     /* 上の帯（ページ名と、ギター・体調の中の切り替え）。iOS の画面上端のぼかし対策で不透明に固定する */
@@ -114,23 +123,24 @@
         flex-direction: row;
       }
       .brand { display: none; }
-      /* 下のメニュー: iPhone のホームバーにかからないよう、画面の下端から少し上げる */
+      /* 下のメニュー: iPhone のホームバーの分（safe-area）の6割ほど上げる（下端そのままと、まるごと上げるのの中間） */
       #navigation {
         width: 100%; grid-template-columns: repeat(5, 1fr); gap: 0;
-        padding: 6px max(4px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
+        padding: 6px max(4px, env(safe-area-inset-right)) calc(4px + env(safe-area-inset-bottom) * .6) max(4px, env(safe-area-inset-left));
       }
+      .nav-pill { border-radius: 16px; background: #e6ece3; }
       .nav-item {
         flex-direction: column; justify-content: center; gap: 2px; min-height: 60px; padding: 4px 0;
         font-size: .75rem; text-align: center;
       }
-      .nav-item.active { background: transparent; color: var(--ink); }
+      .nav-item.active { color: var(--ink); }
       .nav-item.active svg { color: var(--green); }
-      .app-body { margin-left: 0; padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+      .app-body { margin-left: 0; padding-bottom: calc(76px + env(safe-area-inset-bottom) * .6); }
       body.frame-mode .app-body { padding-bottom: 0; }
       .topbar-inner { padding: var(--space-1) var(--space-3) 4px; min-height: 48px; }
       .subnav { padding: 0 var(--space-2); }
       #main { padding: var(--space-2) var(--space-3) var(--space-5); }
-      .toast { bottom: calc(96px + env(safe-area-inset-bottom)) !important; }
+      .toast { bottom: calc(84px + env(safe-area-inset-bottom) * .6) !important; }
     }
     @media (max-width: 360px) { #main { padding-inline: var(--space-2); } }
 
@@ -423,6 +433,7 @@
 <aside class="sidebar">
   <div class="brand"><img src="./icon-192.png" alt="">マイログ</div>
   <nav id="navigation" aria-label="メインメニュー">
+    <span class="nav-pill no-anim" aria-hidden="true"></span>
     <button class="nav-item" data-view="home"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V20H4Z"/><path d="M10 20v-5h4v5"/></svg><span>ホーム</span></button>
     <button class="nav-item" data-view="calendar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v4m10-4v4M3 11h18"/></svg><span>カレンダー</span></button>
     <button class="nav-item" data-view="guitar"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 10 6-6m-3-1 4 4M12 8c-3-3-6 0-5 3-5 0-5 5-2 8s8 3 8-2c3 1 6-2 3-5Z"/><circle cx="9" cy="15" r="2"/></svg><span>ギター</span></button>

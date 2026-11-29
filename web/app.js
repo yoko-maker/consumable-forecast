@@ -548,7 +548,29 @@ function render() {
     if (current) t.setAttribute('aria-current', 'page');
     else t.removeAttribute('aria-current');
   });
+  movePill();
 }
+
+// 選択中のタブの後ろの丸い帯（sliding pill）を、そのタブの位置へ動かす。
+// 帯には transition がついているので、タブを押すと滑って移る（最初の表示と画面サイズの変更では動かさずに置く）
+function movePill({ animate = true } = {}) {
+  const pill = document.querySelector('.nav-pill');
+  const item = document.querySelector('.nav-item.active');
+  if (!pill) return;
+  if (!item) { pill.style.opacity = '0'; return; }
+  const mobile = window.matchMedia('(max-width: 760px)').matches;
+  const inset = mobile ? { x: 6, y: 2 } : { x: 0, y: 0 };   // スマホでは少し内側に
+  if (!animate) pill.classList.add('no-anim');
+  pill.style.opacity = '1';
+  pill.style.width = `${item.offsetWidth - inset.x * 2}px`;
+  pill.style.height = `${item.offsetHeight - inset.y * 2}px`;
+  pill.style.transform = `translate(${item.offsetLeft + inset.x}px, ${item.offsetTop + inset.y}px)`;
+  if (pill.classList.contains('no-anim')) {   // 最初の表示（HTML で no-anim）と、動かさずに置くとき
+    pill.getBoundingClientRect();   // 位置を確定させてから transition を戻す
+    pill.classList.remove('no-anim');
+  }
+}
+window.addEventListener('resize', () => movePill({ animate: false }));
 
 // その他: ストック・家計簿・設定への入口
 function renderMore() {
