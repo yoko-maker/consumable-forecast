@@ -301,6 +301,29 @@
     .more-item > span { flex: 1; }
     .more-item svg { color: var(--muted); }
 
+    /* ── 買い物メモ・やりたいこと ── */
+    .store-chips { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+    .qcat-add { border-style: dashed; }
+    .chip-count { margin-left: 6px; font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .store-actions { display: flex; gap: var(--space-2); }
+    .memo-add { flex-direction: row; gap: var(--space-1); }
+    .memo-add input { flex: 1; }
+    .memo-add .btn-primary { flex: none; }
+    .memo-list { list-style: none; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+    .memo-row { display: flex; align-items: center; gap: var(--space-1); min-height: 52px; border-bottom: 1px solid var(--line); }
+    .memo-text { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.6; padding: 6px 0; }
+    .memo-row.done .memo-text { color: var(--muted); text-decoration: line-through; text-decoration-color: #b7beb6; }
+    .check-btn {
+      flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 8px;
+    }
+    .check-btn::before { content: ""; grid-area: 1 / 1; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid #9aa79d; }
+    .check-btn svg { grid-area: 1 / 1; width: 14px; height: 14px; color: #fff; z-index: 1; }
+    .memo-row.done .check-btn::before { background: #9fb19a; border-color: #9fb19a; }
+    .memo-empty { color: var(--muted); font-size: .875rem; padding: var(--space-2) 0; border-bottom: 1px solid var(--line); }
+    .done-list { border-bottom: 0; }
+    .done-list[open] { display: flex; flex-direction: column; gap: var(--space-1); }
+    .home-memos .more-item { min-height: 56px; }
+
     /* ── ストック ── */
     .stock-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1); }
     .stock-actions { display: flex; gap: var(--space-1); }
@@ -556,5 +579,6 @@
 <script src="./frames.js"></script>
 <script src="./diary.js"></script>
 <script src="./calendar.js"></script>
+<script src="./memos.js"></script>
 </body>
 </html>
