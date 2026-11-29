@@ -16,7 +16,7 @@ Object.assign(state, {
   thisMonthTotal: 0,
   todayTotal: 0,
   catUsage: [],                        // よく使うカテゴリ順（選択肢の並び）
-  quick: { category: null },           // かんたん記録で選んだカテゴリ
+  quick: { category: null, date: null }, // かんたん記録で選んだカテゴリ・日付（null は今日）
   expDraft: null,                      // 入力中の支出
 });
 
@@ -123,6 +123,7 @@ function renderHomeDashboard() {
         <span class="tile-value">${yen(state.thisMonthTotal)}</span>
         <span class="tile-sub">今日 ${yen(state.todayTotal)}</span>
       </button>
+      ${renderGuitarTile()}
     </div>`;
 }
 
@@ -152,11 +153,53 @@ function pickCat(btn) {
 
 const selectedCat = root => root.querySelector('.qcat.selected')?.dataset.cat || 'その他';
 
-// ホームの「かんたん支出記録」: 今日の日付で、金額とカテゴリだけ
+// かんたん記録の日付（未設定・未来なら今日）
+function quickDate() {
+  const today = localDate();
+  const d = state.quick.date;
+  return d && d <= today ? d : today;
+}
+
+function quickDateLabel(ymd) {
+  const today = localDate();
+  const yesterday = localDate(new Date(Date.now() - 86400000));
+  const rel = ymd === today ? '今日' : ymd === yesterday ? '昨日' : '';
+  return `${fmtDay(ymd)}${rel ? ` <span class="quick-date-rel">${rel}</span>` : ''}`;
+}
+
+function renderQuickDate() {
+  const d = quickDate();
+  const isToday = d === localDate();
+  return `
+      <div class="quick-date" id="quick-date">
+        <button type="button" class="quick-date-btn" onclick="shiftQuickDate(-1)" aria-label="前の日">◀</button>
+        <button type="button" class="quick-date-label ${isToday ? '' : 'not-today'}" onclick="resetQuickDate()"
+          aria-label="記録する日付${isToday ? '' : '（押すと今日に戻る）'}">${quickDateLabel(d)}</button>
+        <button type="button" class="quick-date-btn" onclick="shiftQuickDate(1)" aria-label="次の日"
+          ${isToday ? 'disabled' : ''}>▶</button>
+      </div>`;
+}
+
+// 矢印で日付を動かす（金額の入力は消さないよう、日付の部分だけ書き換える）
+function shiftQuickDate(delta) {
+  const [y, m, d] = quickDate().split('-').map(Number);
+  const next = localDate(new Date(y, m - 1, d + delta));
+  if (next > localDate()) return;
+  state.quick.date = next;
+  document.getElementById('quick-date').outerHTML = renderQuickDate();
+}
+
+function resetQuickDate() {
+  state.quick.date = null;
+  document.getElementById('quick-date').outerHTML = renderQuickDate();
+}
+
+// ホームの「かんたん支出記録」: 金額とカテゴリだけ。日付は通常は今日で、矢印で別の日にできる
 function renderQuickEntry() {
   return `
     <form class="quick" id="quick-form" onsubmit="submitQuick(event)" autocomplete="off">
       <h2 class="quick-title">かんたん支出記録</h2>
+      ${renderQuickDate()}
       <input type="number" id="q-amount" aria-label="金額（円）" inputmode="numeric" step="1" min="1" placeholder="金額（円）" required>
       ${catChips(state.quick.category)}
       <button type="submit" class="btn-primary" id="q-save">記録</button>
@@ -173,10 +216,12 @@ async function submitQuick(e) {
   const btn = document.getElementById('q-save');
   btn.disabled = true;
   try {
-    const id = await DB.saveExpense({ spent_on: localDate(), mode: 'bulk', category, total: amount, memo: '' }, []);
+    const spentOn = quickDate();
+    const id = await DB.saveExpense({ spent_on: spentOn, mode: 'bulk', category, total: amount, memo: '' }, []);
     requestPersist({ silent: true });
     await loadAll();
-    toast(`✓ ${yen(amount)}を記録（${category}）`, async () => { await DB.deleteExpense(id); await loadAll(); });
+    const when = spentOn === localDate() ? '' : `${fmtDay(spentOn)}に`;
+    toast(`✓ ${when}${yen(amount)}を記録（${category}）`, async () => { await DB.deleteExpense(id); await loadAll(); });
   } catch (err) {
     alert('記録に失敗しました: ' + err.message);
     btn.disabled = false;

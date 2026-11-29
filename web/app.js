@@ -515,7 +515,9 @@ function render() {
     case 'settings': main.innerHTML = renderSettings(); break;
     case 'expenses':     main.innerHTML = renderExpenses();    break;
     case 'expense-form': main.innerHTML = renderExpenseForm(); break;
+    case 'guitar':   main.innerHTML = '';                break;   // 埋め込み画面（guitar-host.js）
   }
+  syncGuitarView();
   const pageTitle = {
     home: 'ホーム',
     stock: 'ストック',
@@ -982,10 +984,12 @@ async function deleteHistoryEvent(kind, id) {
 
 async function exportData() {
   const data = await DB.exportAll();
+  const guitar = guitarExport();
+  if (guitar) data.guitar = guitar;
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `consumable-export-${localDate()}.json`;
+  a.download = `mylog-export-${localDate()}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   await DB.putSettings({ ...state.settings, last_export_date: new Date().toISOString() });
@@ -999,8 +1003,14 @@ async function importData(e) {
     const data = JSON.parse(await file.text());
     if (!Array.isArray(data.items)) throw new Error('品目データが見つかりません');
     const nExp = (data.expenses ?? []).length;
-    if (!confirm(`品目${data.items.length}件${nExp ? `・支出${nExp}件` : ''}を読み込みます。今のデータは置き換わります。よろしいですか？`)) return;
+    const nGuitar = data.guitar?.logs?.length;
+    const parts = [`品目${data.items.length}件`, nExp ? `支出${nExp}件` : '', data.guitar ? `ギター練習の記録${nGuitar ?? 0}件` : '']
+      .filter(Boolean).join('・');
+    if (!confirm(`${parts}を読み込みます。今のデータは置き換わります。よろしいですか？`)) return;
+    // ギター練習の記録は先に検査する（形式が違えば何も置き換えない）
+    if (data.guitar) await import('./guitar/core.js').then(m => m.validateState(structuredClone(data.guitar)));
     await DB.importAll(data);
+    if (data.guitar) await guitarImport(data.guitar);
     await loadAll();
     alert('インポートしました');
   } catch (err) {
@@ -1011,8 +1021,9 @@ async function importData(e) {
 }
 
 async function confirmDeleteAll() {
-  if (!confirm('全データを削除します。この操作は取り消せません。')) return;
+  if (!confirm('全データ（ストック・家計簿・ギター練習の記録）を削除します。この操作は取り消せません。')) return;
   await DB.importAll({ items: [], purchases: [], openings: [], adjustments: [] });
+  guitarClear();
   await loadAll();
 }
 
@@ -1055,7 +1066,7 @@ async function enableNotifications() {
 
 async function testNotification() {
   try {
-    await showNotification('消耗品ストック予測', '通知のテストです 🫙');
+    await showNotification('マイログ', '通知のテストです 🫙');
   } catch (e) {
     alert('通知を出せませんでした: ' + e.message);
   }
@@ -1077,7 +1088,7 @@ async function checkAndNotify() {
     : `${soonNames.length}点の補充時期です（${soonNames.slice(0, 2).join('、')}ほか）`;
 
   try {
-    await showNotification('消耗品ストック予測', body);
+    await showNotification('マイログ', body);
     await DB.putSettings({ ...settings, last_notified_date: today });
   } catch (e) {
     console.warn('通知に失敗しました', e);
@@ -1206,6 +1217,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   // 'soon' は以前の「そろそろ」タブ（通知・ショートカットの古い URL）
   if (['stock', 'soon'].includes(params.get('view'))) state.view = 'stock';
   if (params.get('view') === 'expenses') state.view = 'expenses';
+  if (params.get('view') === 'guitar') state.view = 'guitar';
   if (params.get('view') === 'expense-new') { state.view = 'expenses'; state.openNewExpense = true; }
 
   document.querySelectorAll('.nav-tab').forEach(t =>

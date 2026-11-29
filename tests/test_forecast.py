@@ -49,9 +49,11 @@ def test_stock_zero_vs_one_differ():
 
 # ── 使用開始なし → 登録日時が起点（毎回ずれない）──────────────────────────────
 
-def test_no_openings_uses_start():
-    r = estimate([], current_stock=2, prior_interval_days=10, start=days(0))
-    assert r["expected_runout"] == days(20)
+def test_no_openings_with_stock_no_forecast():
+    # 使い始める前に在庫を足しても、枯渇超過にしない
+    r = estimate([], current_stock=2, prior_interval_days=10, start=days(-60))
+    assert r["expected_runout"] is None
+    assert compute_status(r["notify_date"], r["expected_runout"]) == "ok"
 
 
 # ── 使用開始なし → 予測なし（prior_interval_daysもなし）────────────────────
@@ -66,8 +68,9 @@ def test_no_openings_no_prior():
 # ── 使用開始なし → 事前分布で暫定予測 ────────────────────────────────────────
 
 def test_no_openings_with_prior():
+    # 初期消費ペースがあっても、使用開始の記録がなければ予測しない
     result = estimate([], current_stock=3, prior_interval_days=30)
-    assert result["expected_runout"] is not None
+    assert result["expected_runout"] is None
     assert result["learning"] is False
 
 

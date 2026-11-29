@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "消耗品ストック予測",
-  "short_name": "ストック予測",
-  "description": "在庫を数えずに、切らさず・買いすぎずに回す消耗品ストック予測",
+  "name": "マイログ",
+  "short_name": "マイログ",
+  "description": "ストック・家計簿・ギター練習をまとめて記録する、自分用のログアプリ",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",
@@ -13,10 +13,16 @@
   "categories": [
     "lifestyle",
     "productivity",
-    "shopping",
-    "finance"
+    "finance",
+    "music"
   ],
   "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
     {
       "src": "./icon-192.png",
       "sizes": "192x192",
