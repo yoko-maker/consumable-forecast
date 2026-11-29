@@ -190,3 +190,7 @@ dialog h3 + p, dialog .muted + .hint { margin-top: var(--space-2); }
   .set-row { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+/* マイログに埋め込まれているとき: メニューと「設定・バックアップ」はマイログの上部の切り替えが代わりをする */
+html.embedded .sidebar { display: none; }
+html.embedded main { margin: 0; padding: var(--space-3) var(--space-3) var(--space-5); max-width: 960px; }
+html.embedded #toast { bottom: var(--space-3); }

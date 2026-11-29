@@ -113,17 +113,18 @@ function renderHomeDashboard() {
 
   return `
     <div class="tiles">
-      <button type="button" class="tile tile-stock" onclick="showView('stock')">
-        <span class="tile-label">ストック</span><span class="tile-arrow" aria-hidden="true">↗</span>
+      <button type="button" class="tile" onclick="showView('stock')">
+        <span class="tile-label">${tileIcon('stock')}ストック</span><span class="tile-arrow" aria-hidden="true">›</span>
         <span class="tile-value tile-${stockTone}">${stockValue}</span>
         <span class="tile-sub">${stockSub || '品目を登録する'}</span>
       </button>
       <button type="button" class="tile" onclick="showView('expenses')">
-        <span class="tile-label">今月の支出</span><span class="tile-arrow" aria-hidden="true">↗</span>
+        <span class="tile-label">${tileIcon('money')}今月の支出</span><span class="tile-arrow" aria-hidden="true">›</span>
         <span class="tile-value">${yen(state.thisMonthTotal)}</span>
         <span class="tile-sub">今日 ${yen(state.todayTotal)}</span>
       </button>
       ${renderGuitarTile()}
+      ${renderHealthTile()}
     </div>`;
 }
 
@@ -198,7 +199,7 @@ function resetQuickDate() {
 function renderQuickEntry() {
   return `
     <form class="quick" id="quick-form" onsubmit="submitQuick(event)" autocomplete="off">
-      <h2 class="quick-title">かんたん支出記録</h2>
+      <h2 class="quick-title">支出を記録</h2>
       ${renderQuickDate()}
       <input type="number" id="q-amount" aria-label="金額（円）" inputmode="numeric" step="1" min="1" placeholder="金額（円）" required>
       ${catChips(state.quick.category)}
@@ -292,13 +293,17 @@ function fmtDay(ymd) {
 
 // ── 入力フォーム ─────────────────────────────────────────────────────────────
 
-function newExpense() {
+// returnTo: 保存・キャンセルのあとに戻る画面（カレンダーから開いたとき 'calendar'）
+function newExpense(spentOn, returnTo) {
   document.querySelectorAll('.toast').forEach(t => t.remove());
-  state.expDraft = { spent_on: localDate(), mode: 'bulk', category: state.quick.category, total: null, memo: '' };
+  state.expReturn = returnTo || null;
+  const date = typeof spentOn === 'string' && spentOn <= localDate() ? spentOn : localDate();
+  state.expDraft = { spent_on: date, mode: 'bulk', category: state.quick.category, total: null, memo: '' };
   showView('expense-form');
 }
 
-async function editExpense(id) {
+async function editExpense(id, returnTo) {
+  state.expReturn = returnTo || null;
   const exp = await DB.getExpense(id);
   if (!exp) return;
   if (exp.mode === 'lines' && exp.lines.length) {
@@ -371,7 +376,8 @@ async function submitExpense(e) {
     state.quick.category = category;
     state.expDraft = null;
     state.expMonth = spent_on.slice(0, 7);
-    state.view = 'expenses';
+    state.view = state.expReturn || 'expenses';
+    state.expReturn = null;
     await loadAll();
   } catch (err) {
     alert('保存に失敗しました: ' + err.message);
@@ -389,13 +395,16 @@ async function removeExpense() {
   if (!confirm(msg)) return;
   await DB.deleteExpense(d.id);
   state.expDraft = null;
-  state.view = 'expenses';
+  state.view = state.expReturn || 'expenses';
+  state.expReturn = null;
   await loadAll();
 }
 
 function cancelExpense() {
   state.expDraft = null;
-  showView('expenses');
+  const back = state.expReturn || 'expenses';
+  state.expReturn = null;
+  showView(back);
 }
 
 // onUndo を渡すと「取り消す」ボタンを付ける（6秒間）

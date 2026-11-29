@@ -181,7 +181,7 @@ function statusClass(s) {
   return s === 'overdue' ? 'overdue' : s === 'soon' ? 'soon' : 'ok';
 }
 function statusLabel(s) {
-  return s === 'overdue' ? '⚠ 枯渇超過' : s === 'soon' ? '🔔 そろそろ' : '✓ 余裕あり';
+  return s === 'overdue' ? '枯渇超過' : s === 'soon' ? 'そろそろ' : '余裕あり';
 }
 
 const STATUS_RANK = { overdue: 0, soon: 1, ok: 2 };
@@ -203,8 +203,8 @@ function jarSvg(item) {
     const total = item.expectedRunout - item.periodStart;
     frac = total > 0 ? Math.min(Math.max((item.expectedRunout - Date.now()) / total, 0), 1) : 0;
   }
-  const fills = { ok: '#ffc44d', soon: '#f59e0b', overdue: '#f87171' };
-  const fill  = item.expectedRunout ? fills[statusClass(item.status)] : '#cbd5e1';
+  const fills = { ok: '#c5d3b6', soon: '#dcc28c', overdue: '#d6a597' };
+  const fill  = item.expectedRunout ? fills[statusClass(item.status)] : '#e3e8e0';
   const mouth = {
     ok:      'M16 28 Q20 32 24 28',
     soon:    'M16.5 29.5 L23.5 29.5',
@@ -215,12 +215,12 @@ function jarSvg(item) {
   return `
     <svg class="jar" viewBox="0 0 40 48" aria-hidden="true">
       <defs><clipPath id="${clip}"><rect x="6" y="11" width="28" height="33" rx="7"/></clipPath></defs>
-      <rect x="4" y="9" width="32" height="37" rx="9" fill="#fff" stroke="#cbd5e1" stroke-width="2"/>
+      <rect x="4" y="9" width="32" height="37" rx="9" fill="#fff" stroke="#c9d3c6" stroke-width="1.5"/>
       <rect x="6" y="${top.toFixed(1)}" width="28" height="40" fill="${fill}" clip-path="url(#${clip})"/>
-      <rect x="7" y="2" width="26" height="9" rx="3.5" fill="#ff8a8a"/>
-      <circle cx="15" cy="23" r="2" fill="#2d376e"/>
-      <circle cx="25" cy="23" r="2" fill="#2d376e"/>
-      <path d="${mouth}" stroke="#2d376e" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+      <rect x="7" y="2" width="26" height="9" rx="3.5" fill="#9fb19a"/>
+      <circle cx="15" cy="23" r="2" fill="#293d33"/>
+      <circle cx="25" cy="23" r="2" fill="#293d33"/>
+      <path d="${mouth}" stroke="#293d33" stroke-width="1.8" fill="none" stroke-linecap="round"/>
     </svg>`;
 }
 
@@ -232,12 +232,12 @@ function backupBanner() {
   if (last) {
     const days = -dayDiff(last);
     if (days < 30) return '';
-    return `<div class="banner">💾 前回のバックアップから${days}日たちました
+    return `<div class="banner">前回のバックアップから${days}日たちました
       <button class="btn-ghost btn-small" onclick="exportData()">今すぐ保存</button></div>`;
   }
   const oldest = Math.min(...state.items.map(i => new Date(i.created_at || Date.now()).getTime()));
   if (-dayDiff(oldest) < 7) return '';
-  return `<div class="banner">💾 データはこの端末の中だけにあります。バックアップしておきましょう
+  return `<div class="banner">データはこの端末の中だけにあります。バックアップしておきましょう
     <button class="btn-ghost btn-small" onclick="exportData()">保存する</button></div>`;
 }
 
@@ -254,7 +254,10 @@ function renderHome() {
         <span class="alert-stock">在庫 ${stockLabel(i)}</span>
         <span class="alert-days">${shortDays(i.expectedRunout)}</span>
       </button>`).join('')}</div></section>` : '';
-  return renderHomeDashboard() + alertHtml + backupBanner() + renderQuickEntry();
+  const now = new Date();
+  const meta = `<div class="today-meta"><strong>${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日（${WEEKDAYS[now.getDay()]}）</strong>
+    <button type="button" class="text-link" onclick="openCalendarDay('${localDate()}')">カレンダーで見る ›</button></div>`;
+  return meta + renderHomeDashboard() + renderDiaryCard() + renderQuickEntry() + alertHtml + backupBanner();
 }
 
 function stockCard(item) {
@@ -311,15 +314,15 @@ function renderStock() {
   const costs = state.items.filter(i => i.monthlyCost != null);
   const monthly = costs.reduce((s, i) => s + i.monthlyCost, 0);
   const chips = [];
-  if (over) chips.push(`<span class="chip chip-overdue">⚠ 超過 ${over}件</span>`);
-  if (soon) chips.push(`<span class="chip chip-soon">🔔 そろそろ ${soon}件</span>`);
-  if (!over && !soon) chips.push('<span class="chip chip-ok">✓ ぜんぶ余裕あり</span>');
-  if (costs.length) chips.push(`<span class="chip chip-cost" title="単価を登録した品目の合計">💴 月あたり約${yen(monthly)}</span>`);
+  if (over) chips.push(`<span class="chip chip-overdue">超過 ${over}件</span>`);
+  if (soon) chips.push(`<span class="chip chip-soon">そろそろ ${soon}件</span>`);
+  if (!over && !soon) chips.push('<span class="chip chip-ok">ぜんぶ余裕あり</span>');
+  if (costs.length) chips.push(`<span class="chip chip-cost" title="単価を登録した品目の合計">月あたり約${yen(monthly)}</span>`);
   return `
     <div class="stock-head">
       <div class="summary">${chips.join('')}</div>
       <div class="stock-actions">
-        ${over || soon ? '<button class="btn-ghost btn-small" onclick="shareSoonList()">📤 買い物リスト</button>' : ''}
+        ${over || soon ? '<button class="btn-ghost btn-small" onclick="shareSoonList()">買い物リストを送る</button>' : ''}
         <button class="btn-ghost btn-small" onclick="showView('add')">+ 品目</button>
       </div>
     </div>
@@ -384,13 +387,13 @@ function renderNotifySection() {
   }
   switch (Notification.permission) {
     case 'granted':
-      return `<p class="status-line">✓ 通知はオンです。アプリを開いたときに、補充時期の品目を1日1回お知らせします。</p>
+      return `<p class="status-line">通知はオンです。アプリを開いたときに、補充時期の品目を1日1回お知らせします。</p>
         <button class="btn-ghost" onclick="testNotification()">テスト通知を送る</button>`;
     case 'denied':
       return `<p class="status-line warn">通知がブロックされています。ブラウザのサイト設定から許可してください。</p>`;
     default:
       return `<p class="hint">補充時期になった品目をお知らせします。</p>
-        <button class="btn-primary" onclick="enableNotifications()">🔔 通知を許可する</button>`;
+        <button class="btn-primary" onclick="enableNotifications()">通知を許可する</button>`;
   }
 }
 
@@ -399,9 +402,9 @@ function renderStorageSection() {
   const lastText = last ? `最終バックアップ: ${fmt(last)}` : 'まだバックアップしていません';
   let persisted;
   if (state.storagePersisted === true) {
-    persisted = '<p class="status-line">✓ データ保護オン（ブラウザが自動で削除しません）</p>';
+    persisted = '<p class="status-line">データ保護オン（ブラウザが自動で削除しません）</p>';
   } else if (state.storagePersisted === false) {
-    persisted = `<p class="status-line warn">⚠ 容量不足や長期間未使用のとき、ブラウザがデータを削除することがあります。
+    persisted = `<p class="status-line warn">容量不足や長期間未使用のとき、ブラウザがデータを削除することがあります。
         ホーム画面に追加して使うと保護されやすくなります。</p>
       <button class="btn-ghost" onclick="requestPersist()">データ保護をリクエスト</button>`;
   } else {
@@ -417,7 +420,7 @@ function isStandalone() {
 function renderAboutSection() {
   let install;
   if (isStandalone()) {
-    install = '<p class="status-line">✓ アプリとしてインストール済みです</p>';
+    install = '<p class="status-line">アプリとしてインストール済みです</p>';
   } else if (state.installPrompt) {
     install = '<button class="btn-primary" onclick="installApp()">📲 アプリとしてインストール</button>';
   } else {
@@ -505,35 +508,63 @@ function dismissNotice() {
   renderNotice();
 }
 
+// 下のメニュー（左のメニュー）のどれを選択中にするか。ストック・家計簿・設定は「その他」の中
+const NAV_OF = { stock: 'more', add: 'more', expenses: 'more', 'expense-form': 'more', settings: 'more' };
+const PAGE_TITLES = {
+  home: 'ホーム', calendar: 'カレンダー', guitar: 'ギター練習', health: '体調', more: 'その他',
+  stock: 'ストック', add: '品目を追加', expenses: '家計簿', 'expense-form': '支出を記録', settings: '設定',
+};
+// 「その他」の中の画面では、上の帯に戻るボタンを出す
+const BACK_TO = { stock: 'more', expenses: 'more', settings: 'more', add: 'stock', 'expense-form': 'expenses' };
+
 function render() {
   renderNotice();
   const main = document.getElementById('main');
   switch (state.view) {
     case 'home':     main.innerHTML = renderHome();     break;
+    case 'calendar': main.innerHTML = renderCalendar(); break;
+    case 'more':     main.innerHTML = renderMore();     break;
     case 'stock':    main.innerHTML = renderStock();    break;
     case 'add':      main.innerHTML = renderAdd();      break;
     case 'settings': main.innerHTML = renderSettings(); break;
     case 'expenses':     main.innerHTML = renderExpenses();    break;
     case 'expense-form': main.innerHTML = renderExpenseForm(); break;
-    case 'guitar':   main.innerHTML = '';                break;   // 埋め込み画面（guitar-host.js）
+    case 'guitar':
+    case 'health':   main.innerHTML = '';               break;   // 埋め込み画面（frames.js）
   }
-  syncGuitarView();
-  const pageTitle = {
-    home: 'ホーム',
-    stock: 'ストック',
-    add: '品目を追加',
-    expenses: '家計簿',
-    settings: '設定',
-  }[state.view];
-  if (pageTitle) main.insertAdjacentHTML('afterbegin', `<h2 class="page-title">${pageTitle}</h2>`);
+  const title = state.view === 'expense-form' && state.expDraft?.id != null ? '支出を編集' : PAGE_TITLES[state.view] || '';
+  document.getElementById('page-title').textContent = title;
+  document.title = state.view === 'home' ? 'マイログ' : `${title} — マイログ`;
+  const back = state.view === 'expense-form' ? (state.expReturn || 'expenses') : BACK_TO[state.view];
+  document.getElementById('topbar-action').innerHTML = back
+    ? `<button type="button" class="topbar-back" onclick="${state.view === 'expense-form' ? 'cancelExpense()' : `showView('${back}')`}">‹ ${esc(PAGE_TITLES[back])}</button>`
+    : '';
   afterRenderExpenseForm();
-  const tab = state.view === 'expense-form' ? 'expenses' : state.view;
-  document.querySelectorAll('.nav-tab').forEach(t => {
+  syncFrames();
+  const tab = NAV_OF[state.view] || state.view;
+  document.querySelectorAll('.nav-item').forEach(t => {
     const current = t.dataset.view === tab;
     t.classList.toggle('active', current);
     if (current) t.setAttribute('aria-current', 'page');
     else t.removeAttribute('aria-current');
   });
+}
+
+// その他: ストック・家計簿・設定への入口
+function renderMore() {
+  const item = (view, icon, label, sub) => `
+    <button type="button" class="more-item" onclick="showView('${view}')">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icon}</svg>
+      <span>${label}<small>${sub}</small></span>
+      <span aria-hidden="true" style="flex:none;color:var(--muted)">›</span>
+    </button>`;
+  const over = state.items.filter(i => i.status === 'overdue').length;
+  return `<div class="more-list">
+    ${item('stock', TILE_ICONS.stock, 'ストック', state.items.length ? `${state.items.length}品目${over ? `・超過 ${over}件` : ''}` : '消耗品を登録して、切らす前に知らせる')}
+    ${item('expenses', TILE_ICONS.money, '家計簿', `今月 ${yen(state.thisMonthTotal)}`)}
+    ${item('settings', '<path d="M4 7h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="var(--bg)"/><circle cx="16" cy="17" r="2" fill="var(--bg)"/>', '設定', '通知・データの書き出し・バージョン')}
+  </div>`;
 }
 
 // ── Data loading ─────────────────────────────────────────────────────────────
@@ -547,11 +578,18 @@ async function loadAll() {
   state.archivedItems = await DB.getArchivedItems();
   state.soonItems = sortByUrgency(state.items.filter(item => item.status !== 'ok'));
   await loadExpenses();
+  await loadDiaryToday();
+  invalidateCalendar();   // 支出などが変わったかもしれないので、カレンダーは次の表示で読み直す
   updateAppBadge();
   render();
 }
 
-function showView(v) { state.view = v; render(); }
+function showView(v) {
+  if (v === 'calendar') invalidateCalendar();   // ギター・体調の記録が変わっているかもしれないので読み直す
+  if (v !== state.view) document.querySelectorAll('.toast').forEach(t => t.remove());
+  state.view = v;
+  render();
+}
 
 // ── 汎用の選択ダイアログ ─────────────────────────────────────────────────────
 
@@ -794,16 +832,16 @@ async function endItem() {
   if (!item) return;
   document.getElementById('edit-dialog').close();
   const v = await choose(`「${item.name}」をどうしますか？`, '', [
-    { value: 'stop',   label: '⏸ 管理をやめる（記録は残し、設定からいつでも再開）' },
-    { value: 'reset',  label: '🔄 記録を消して始め直す（品目は残す）' },
-    { value: 'delete', label: '🗑 品目を完全に削除', danger: true },
+    { value: 'stop',   label: '管理をやめる（記録は残し、設定からいつでも再開）' },
+    { value: 'reset',  label: '記録を消して始め直す（品目は残す）' },
+    { value: 'delete', label: '品目を完全に削除', danger: true },
     { value: null,     label: 'やめる' },
   ]);
   try {
     if (v === 'stop') {
       await DB.putItem({ ...item, archived: true });
       await loadAll();
-      toast(`⏸ 「${item.name}」の管理をやめました（設定から再開できます）`,
+      toast(`「${item.name}」の管理をやめました（設定から再開できます）`,
         async () => { await DB.putItem({ ...item, archived: false }); await loadAll(); });
     } else if (v === 'reset') {
       await resetItem(item);
@@ -841,7 +879,7 @@ async function resetItem(item) {
   if (!confirm(`「${item.name}」の記録 ${n}件（買った・使用開始・数え直し）を消して、在庫 ${fmtNum(stock)}${unit}${inUse === 'yes' ? '＋使用中1つ' : ''} から始め直します。\n消した記録は戻せません。家計簿の支出は残ります。`)) return;
   await DB.removeItemRecords(item.id, 'reset', stock, { openNow: inUse === 'yes' });
   await loadAll();
-  toast(`🔄 「${item.name}」を在庫 ${fmtNum(stock)}${unit}${inUse === 'yes' ? '＋使用中1つ' : ''} から始め直しました`);
+  toast(`「${item.name}」を在庫 ${fmtNum(stock)}${unit}${inUse === 'yes' ? '＋使用中1つ' : ''} から始め直しました`);
 }
 
 async function deleteItemCompletely(item) {
@@ -849,7 +887,7 @@ async function deleteItemCompletely(item) {
   if (!confirm(`「${item.name}」と記録 ${n}件を完全に削除します。\n元に戻せません。家計簿の支出は残り、品目との紐づけだけ外れます。`)) return;
   await DB.removeItemRecords(item.id, 'delete');
   await loadAll();
-  toast(`🗑 「${item.name}」を削除しました`);
+  toast(`「${item.name}」を削除しました`);
 }
 
 async function resumeItem(id) {
@@ -857,7 +895,7 @@ async function resumeItem(id) {
   if (!item) return;
   await DB.putItem({ ...item, archived: false });
   await loadAll();
-  toast(`▶ 「${item.name}」の管理を再開しました`);
+  toast(`「${item.name}」の管理を再開しました`);
 }
 
 async function deleteArchivedItem(id) {
@@ -986,6 +1024,8 @@ async function exportData() {
   const data = await DB.exportAll();
   const guitar = guitarExport();
   if (guitar) data.guitar = guitar;
+  const health = healthExport();
+  if (health) data.health = health;
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -1004,13 +1044,19 @@ async function importData(e) {
     if (!Array.isArray(data.items)) throw new Error('品目データが見つかりません');
     const nExp = (data.expenses ?? []).length;
     const nGuitar = data.guitar?.logs?.length;
-    const parts = [`品目${data.items.length}件`, nExp ? `支出${nExp}件` : '', data.guitar ? `ギター練習の記録${nGuitar ?? 0}件` : '']
-      .filter(Boolean).join('・');
+    const nHealthDays = new Set((data.health?.hc_entries ?? []).map(e => e?.date)).size;
+    const nDiary = (data.diary ?? []).length;
+    const parts = [
+      `品目${data.items.length}件`, nExp ? `支出${nExp}件` : '', nDiary ? `日記${nDiary}日` : '',
+      data.guitar ? `ギター練習の記録${nGuitar ?? 0}件` : '', data.health ? `体調の記録${nHealthDays}日` : '',
+    ].filter(Boolean).join('・');
     if (!confirm(`${parts}を読み込みます。今のデータは置き換わります。よろしいですか？`)) return;
-    // ギター練習の記録は先に検査する（形式が違えば何も置き換えない）
-    if (data.guitar) await import('./guitar/core.js').then(m => m.validateState(structuredClone(data.guitar)));
+    // ギター練習・体調の記録は先に検査する（形式が違えば何も置き換えない）
+    if (data.guitar) await guitarValidate(structuredClone(data.guitar));
+    if (data.health) healthValidate(data.health);
     await DB.importAll(data);
     if (data.guitar) await guitarImport(data.guitar);
+    if (data.health) healthImport(data.health);
     await loadAll();
     alert('インポートしました');
   } catch (err) {
@@ -1021,9 +1067,10 @@ async function importData(e) {
 }
 
 async function confirmDeleteAll() {
-  if (!confirm('全データ（ストック・家計簿・ギター練習の記録）を削除します。この操作は取り消せません。')) return;
+  if (!confirm('全データ（ストック・家計簿・日記・ギター練習・体調の記録）を削除します。この操作は取り消せません。')) return;
   await DB.importAll({ items: [], purchases: [], openings: [], adjustments: [] });
   guitarClear();
+  healthClear();
   await loadAll();
 }
 
@@ -1066,7 +1113,7 @@ async function enableNotifications() {
 
 async function testNotification() {
   try {
-    await showNotification('マイログ', '通知のテストです 🫙');
+    await showNotification('マイログ', '通知のテストです');
   } catch (e) {
     alert('通知を出せませんでした: ' + e.message);
   }
@@ -1217,11 +1264,11 @@ window.addEventListener('DOMContentLoaded', async () => {
   // 'soon' は以前の「そろそろ」タブ（通知・ショートカットの古い URL）
   if (['stock', 'soon'].includes(params.get('view'))) state.view = 'stock';
   if (params.get('view') === 'expenses') state.view = 'expenses';
-  if (params.get('view') === 'guitar') state.view = 'guitar';
+  if (['guitar', 'health', 'calendar', 'more'].includes(params.get('view'))) state.view = params.get('view');
   if (params.get('view') === 'expense-new') { state.view = 'expenses'; state.openNewExpense = true; }
 
-  document.querySelectorAll('.nav-tab').forEach(t =>
-    t.addEventListener('click', () => showView(t.dataset.view))
+  document.querySelectorAll('.nav-item').forEach(t =>
+    t.addEventListener('click', () => { showView(t.dataset.view); window.scrollTo(0, 0); })
   );
   document.getElementById('edit-form').addEventListener('submit', submitEdit);
   document.getElementById('btn-archive').addEventListener('click', endItem);

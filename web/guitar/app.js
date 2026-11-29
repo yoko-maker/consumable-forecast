@@ -39,6 +39,8 @@ function render() {
   $('#navigation').innerHTML = navItems.map(([id, label]) => `<a href="#${id}" class="nav-item ${page === id ? 'active' : ''}" ${page === id ? 'aria-current="page"' : ''}>${icon(id)}<span>${label}</span></a>`).join('');
   $('#main').innerHTML = (storageFailed ? '<div class="storage-warning" role="alert">端末への保存が停止しています。設定からバックアップをご確認ください。</div>' : '') + ({ today: todayPage, menus: menusPage, history: historyPage, insights: insightsPage })[page]();
   updateTimer();
+  // マイログに埋め込まれているとき: 今の画面を知らせる（上部の切り替えボタンの表示を合わせる）
+  try { window.parent?.onEmbeddedScreen?.('guitar', page); } catch {}
 }
 function todayPage() {
   const d = currentDraft(), total = d.ids.length, count = d.completed.length;
