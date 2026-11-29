@@ -307,6 +307,27 @@
     .chip-count { margin-left: 6px; font-size: .75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
     .store-actions { display: flex; gap: var(--space-2); }
     .memo-add { flex-direction: row; gap: var(--space-1); }
+    .shop-add { flex-direction: column; }
+    .shop-add-row { display: flex; gap: var(--space-1); }
+    .memo-add.shop-add .shop-add-row .btn-primary { flex: 1; }
+    .qty-stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); flex: none; }
+    .qty-stepper button { width: 44px; height: 46px; color: var(--muted); font-size: 1.1rem; }
+    .qty-stepper button:disabled { opacity: .3; cursor: default; }
+    .qty-stepper input[type="number"] {
+      width: 52px; min-height: 46px; border: 0; padding: 0; text-align: center; background: transparent;
+      -moz-appearance: textfield; appearance: textfield;
+    }
+    .qty-stepper input::-webkit-outer-spin-button, .qty-stepper input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .qty-small { border-color: transparent; background: transparent; }
+    .qty-small button { width: 36px; height: 40px; border-radius: 8px; }
+    .qty-small button:hover:not(:disabled) { background: var(--soft); }
+    .qty-value { min-width: 1.6em; text-align: center; font-variant-numeric: tabular-nums; }
+    @media (max-width: 360px) {
+      .qty-small button { width: 28px; }
+      .memo-row .btn-del { min-width: 36px; }
+      .check-btn { width: 38px; }
+    }
+    .memo-qty { color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; padding: 0 var(--space-1); }
     .memo-add input { flex: 1; }
     .memo-add .btn-primary { flex: none; }
     .memo-list { list-style: none; display: flex; flex-direction: column; border-top: 1px solid var(--line); }
