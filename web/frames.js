@@ -86,8 +86,23 @@ function goFrameTab(app, id) {
     if (FRAMES[app].go(win, id) !== false) {
       FRAMES[app].current = id;
       renderSubnav();
+      scrollFrameToTop(app);
     }
   } catch { /* 読み込み中など。少し待てば押し直せる */ }
+}
+
+// 埋め込み画面の中を一番上へ（体調ノートは .screen の中でスクロールすることがある）
+function scrollFrameToTop(app) {
+  try {
+    const win = frameEl(app)?.contentWindow;
+    if (!win) return;
+    const top = () => {
+      win.scrollTo(0, 0);
+      win.document.querySelectorAll('.screen, main').forEach(el => { el.scrollTop = 0; });
+    };
+    top();
+    win.requestAnimationFrame?.(top);   // 画面を描き直したあとにもう一度
+  } catch { /* 読み込み中 */ }
 }
 
 // 埋め込み画面から呼ばれる（画面が変わったとき）

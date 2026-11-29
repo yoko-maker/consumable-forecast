@@ -8,8 +8,8 @@
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#f3f5fa",
-  "theme_color": "#3456c7",
+  "background_color": "#fbfcfa",
+  "theme_color": "#fbfcfa",
   "categories": [
     "lifestyle",
     "productivity",
