@@ -9,7 +9,9 @@ const PRECACHE = [
   './forecast.js',
   './app.js',
   './expenses.js',
-  './guitar-host.js',
+  './frames.js',
+  './diary.js',
+  './calendar.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
@@ -22,6 +24,9 @@ const PRECACHE = [
   './guitar/core.js',
   './guitar/style.css',
   './guitar/icon.svg',
+  './health/index.html',
+  './health/app.js',
+  './health/theme.css',
 ];
 
 self.addEventListener('install', (e) => {

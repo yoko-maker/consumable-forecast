@@ -2,7 +2,7 @@
 
 const DB = (() => {
   const NAME = 'consumable-forecast';
-  const VER  = 3;   // v2: adjustments（在庫の数え直し） / v3: 支出（expenses・expense_lines・name_links）
+  const VER  = 4;   // v2: adjustments（在庫の数え直し） / v3: 支出（expenses・expense_lines・name_links） / v4: 一言日記（diary）
   let _db = null;
 
   function open() {
@@ -42,6 +42,10 @@ const DB = (() => {
         // 購入品名 → ストック品目の対応（一度紐づけた名前を次回から自動で紐づける）
         if (!db.objectStoreNames.contains('name_links')) {
           db.createObjectStore('name_links', { keyPath: 'name' });
+        }
+        // 一言日記: 1日1件。{ date: 'YYYY-MM-DD', text, updated_at }
+        if (!db.objectStoreNames.contains('diary')) {
+          db.createObjectStore('diary', { keyPath: 'date' });
         }
       };
       req.onsuccess  = ({ target: { result } }) => { _db = result; resolve(_db); };
@@ -218,6 +222,26 @@ const DB = (() => {
     });
   }
 
+  // ── diary（一言日記）──────────────────────────────────────────────────────
+
+  async function getDiary(date) {
+    const t = await tx('diary');
+    return wrap(t.objectStore('diary').get(date));
+  }
+
+  async function getDiaryBetween(fromDate, toDate) {   // 'YYYY-MM-DD'（両端を含む）
+    const t = await tx('diary');
+    return wrap(t.objectStore('diary').getAll(IDBKeyRange.bound(fromDate, toDate)));
+  }
+
+  // 空にすると消す
+  async function putDiary(date, text) {
+    const t = await tx('diary', 'readwrite');
+    const s = t.objectStore('diary');
+    const body = String(text || '').trim();
+    return wrap(body ? s.put({ date, text: body, updated_at: new Date().toISOString() }) : s.delete(date));
+  }
+
   async function getExpensesBetween(fromDate, toDate) {   // 'YYYY-MM-DD'（両端を含む）
     const t = await tx('expenses');
     return wrap(t.objectStore('expenses').index('spent_on').getAll(IDBKeyRange.bound(fromDate, toDate)));
@@ -363,7 +387,7 @@ const DB = (() => {
 
   // ── export / import ───────────────────────────────────────────────────────
 
-  const DATA_STORES = ['items', 'purchases', 'openings', 'adjustments', 'expenses', 'expense_lines', 'name_links'];
+  const DATA_STORES = ['items', 'purchases', 'openings', 'adjustments', 'expenses', 'expense_lines', 'name_links', 'diary'];
   const STORES = [...DATA_STORES, 'settings'];
 
   async function exportAll() {
@@ -393,6 +417,7 @@ const DB = (() => {
     getPurchasesByItem, addPurchase, getPurchase, updatePurchase, deletePurchase,
     getOpeningsByItem, addOpening, getOpening, deleteOpening,
     getAdjustmentsByItem, addAdjustment, deleteAdjustment,
+    getDiary, getDiaryBetween, putDiary,
     getExpensesBetween, getAllExpenses, getExpense, getLinesByExpenseIds, getNameLinks,
     saveExpense, deleteExpense, detachPurchaseFromExpense, normalizeName,
     getArchivedItems, removeItemRecords,
