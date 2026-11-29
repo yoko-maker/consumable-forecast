@@ -586,9 +586,17 @@ async function loadAll() {
 
 function showView(v) {
   if (v === 'calendar') invalidateCalendar();   // ギター・体調の記録が変わっているかもしれないので読み直す
-  if (v !== state.view) document.querySelectorAll('.toast').forEach(t => t.remove());
+  const changed = v !== state.view;
+  if (changed) document.querySelectorAll('.toast').forEach(t => t.remove());
   state.view = v;
   render();
+  if (changed) scrollToTop();
+}
+
+// 画面の一番上へ（埋め込み画面のときは、その中も）
+function scrollToTop() {
+  window.scrollTo(0, 0);
+  if (isFrameView(state.view)) scrollFrameToTop(state.view);
 }
 
 // ── 汎用の選択ダイアログ ─────────────────────────────────────────────────────
@@ -1268,7 +1276,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   if (params.get('view') === 'expense-new') { state.view = 'expenses'; state.openNewExpense = true; }
 
   document.querySelectorAll('.nav-item').forEach(t =>
-    t.addEventListener('click', () => { showView(t.dataset.view); window.scrollTo(0, 0); })
+    t.addEventListener('click', () => { showView(t.dataset.view); scrollToTop(); })
   );
   document.getElementById('edit-form').addEventListener('submit', submitEdit);
   document.getElementById('btn-archive').addEventListener('click', endItem);

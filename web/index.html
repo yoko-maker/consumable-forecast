@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>マイログ</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
@@ -93,7 +93,7 @@
     }
     .subnav::-webkit-scrollbar { display: none; }
     .subnav button {
-      flex: none; min-height: 44px; padding: 0 var(--space-1); color: var(--muted);
+      flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 4px; color: var(--muted); text-align: center;
       border-bottom: 2px solid transparent; font-size: .9375rem; white-space: nowrap;
     }
     .subnav button.active { color: var(--ink); border-bottom-color: var(--green); }
@@ -114,9 +114,10 @@
         flex-direction: row;
       }
       .brand { display: none; }
+      /* 下のメニュー: iPhone のホームバーにかからないよう、画面の下端から少し上げる */
       #navigation {
         width: 100%; grid-template-columns: repeat(5, 1fr); gap: 0;
-        padding: 4px 4px max(4px, env(safe-area-inset-bottom));
+        padding: 6px max(4px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(4px, env(safe-area-inset-left));
       }
       .nav-item {
         flex-direction: column; justify-content: center; gap: 2px; min-height: 60px; padding: 4px 0;
@@ -124,12 +125,12 @@
       }
       .nav-item.active { background: transparent; color: var(--ink); }
       .nav-item.active svg { color: var(--green); }
-      .app-body { margin-left: 0; padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+      .app-body { margin-left: 0; padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
       body.frame-mode .app-body { padding-bottom: 0; }
       .topbar-inner { padding: var(--space-1) var(--space-3) 4px; min-height: 48px; }
       .subnav { padding: 0 var(--space-2); }
       #main { padding: var(--space-2) var(--space-3) var(--space-5); }
-      .toast { bottom: calc(88px + env(safe-area-inset-bottom)) !important; }
+      .toast { bottom: calc(96px + env(safe-area-inset-bottom)) !important; }
     }
     @media (max-width: 360px) { #main { padding-inline: var(--space-2); } }
 
@@ -341,8 +342,9 @@
 
     /* ── カレンダー ── */
     .cal-toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-1); flex-wrap: wrap; }
-    .cal-modes { display: flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
-    .cal-modes button { min-height: 40px; padding: 0 var(--space-2); color: var(--muted); font-size: .875rem; }
+    .cal-modes { display: flex; flex: 1 1 100%; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+    .cal-modes button { flex: 1 1 0; min-height: 44px; padding: 0 var(--space-2); color: var(--muted); font-size: .9375rem; }
+    .cal-modes button + button { border-left: 1px solid var(--line); }
     .cal-modes button.active { background: var(--soft); color: var(--ink); }
     .cal-nav { display: flex; align-items: center; gap: 4px; }
     .cal-nav .cal-label { min-width: 9em; text-align: center; }

@@ -72,6 +72,7 @@ function openCalendarDay(date) {
   state.cal = { mode: 'day', date };
   invalidateCalendar();
   showView('calendar');
+  window.scrollTo(0, 0);
 }
 
 function setCalMode(mode) {

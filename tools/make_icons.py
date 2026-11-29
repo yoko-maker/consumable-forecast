@@ -1,5 +1,6 @@
 # アイコン生成: python tools/make_icons.py web
-# マイログのアイコン（ノートのキャラクター）を SVG で組み立て、全サイズの PNG を書き出す。
+# マイログのアイコン（緑の地に線で描いたノートとチェックリスト）を SVG で組み立て、全サイズの PNG を書き出す。
+# 色は画面と同じ系統（緑 #365545 付近・生成り #fbfcfa）。
 # PNG への変換には rsvg-convert（librsvg）を使う:
 #   macOS: brew install librsvg / Ubuntu: sudo apt install librsvg2-bin
 import shutil
@@ -11,33 +12,25 @@ OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "web")
 
 # 1024×1024 のキャンバスに描く絵（背景なし）
 ART = """
-  <!-- しおり -->
-  <path d="M624 176 h84 v170 l-42 -34 l-42 34 Z" fill="#ffc94d"/>
-  <!-- ノート本体 -->
-  <rect x="292" y="212" width="440" height="604" rx="60" fill="#ffffff"/>
-  <!-- 背（とじ側） -->
-  <path d="M352 212 h56 v604 h-56 a60 60 0 0 1 -60 -60 v-484 a60 60 0 0 1 60 -60 Z" fill="#ff8a8a"/>
-  <rect x="396" y="212" width="12" height="604" fill="#ff6f6f" opacity="0.35"/>
-  <!-- 顔 -->
-  <circle cx="512" cy="392" r="20" fill="#353a5a"/>
-  <circle cx="628" cy="392" r="20" fill="#353a5a"/>
-  <path d="M540 440 q30 30 60 0" fill="none" stroke="#353a5a" stroke-width="16" stroke-linecap="round"/>
-  <ellipse cx="482" cy="446" rx="24" ry="14" fill="#ffb3c1"/>
-  <ellipse cx="658" cy="446" rx="24" ry="14" fill="#ffb3c1"/>
+  <!-- ノート（線で描く）。マイログの画面と同じ、落ち着いた緑と生成り色 -->
+  <g fill="none" stroke="#fbfcfa" stroke-width="34" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="300" y="236" width="424" height="560" rx="72"/>
+    <path d="M400 236 v560"/>
+  </g>
   <!-- チェックリスト -->
-  <path d="M452 562 l18 18 l32 -36" fill="none" stroke="#33c08a" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="530" y="550" width="150" height="22" rx="11" fill="#cfd8f7"/>
-  <path d="M452 652 l18 18 l32 -36" fill="none" stroke="#33c08a" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="530" y="640" width="120" height="22" rx="11" fill="#cfd8f7"/>
-  <rect x="456" y="716" width="40" height="40" rx="10" fill="none" stroke="#cfd8f7" stroke-width="12"/>
-  <rect x="530" y="725" width="136" height="22" rx="11" fill="#cfd8f7"/>
-  <!-- きらきら -->
-  <path d="M812 236 q8 44 52 52 q-44 8 -52 52 q-8 -44 -52 -52 q44 -8 52 -52 Z" fill="#ffffff"/>
-  <path d="M196 690 q6 30 36 36 q-30 6 -36 36 q-6 -30 -36 -36 q30 -6 36 -36 Z" fill="#ffffff" opacity="0.9"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M468 418 l28 28 l52 -58" stroke="#c9dcb4" stroke-width="30"/>
+    <path d="M596 418 h60" stroke="#fbfcfa" stroke-width="30" opacity=".75"/>
+    <path d="M468 556 l28 28 l52 -58" stroke="#c9dcb4" stroke-width="30"/>
+    <path d="M596 556 h60" stroke="#fbfcfa" stroke-width="30" opacity=".75"/>
+    <path d="M476 680 h180" stroke="#fbfcfa" stroke-width="30" opacity=".45"/>
+  </g>
+  <!-- しおり -->
+  <path d="M640 220 v120 l-34 -24 l-34 24 v-120 Z" fill="#e2b866"/>
 """
 
 BG = """<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-  <stop offset="0" stop-color="#7b9cf7"/><stop offset="1" stop-color="#6a63e6"/></linearGradient></defs>"""
+  <stop offset="0" stop-color="#4a7060"/><stop offset="1" stop-color="#2f4a3c"/></linearGradient></defs>"""
 
 
 def svg(rounded: bool, scale: float) -> str:
