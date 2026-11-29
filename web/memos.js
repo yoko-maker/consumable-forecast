@@ -1,6 +1,7 @@
 // memos.js — 買い物メモ・やりたいこと
 //
-// 買い物メモ: 店を選んで（登録済みの店から選ぶか、新しく追加）、その店で買うものを書く。
+// 買い物メモ: 店を選んで（登録済みの店から選ぶか、新しく追加）、その店で買うもの（と個数）を書く。
+//   同じ品名をもう一度追加したら、行を増やさずに個数を足す。品名の後ろの「×2」「2個」も個数として読む。
 //   買ったらチェック。チェックしたものは下に回り、「買ったものを消す」でまとめて消せる。
 //   ストックで「そろそろ」「超過」の品目を、その店のメモに足すこともできる。
 // やりたいこと: 日付に結びつけず、「これをやりたい」を思いついたときに書いておくリスト。
@@ -52,7 +53,7 @@ function shoppingSummary() {
   const open = state.shopItems.filter(i => !i.done);
   if (!open.length) return state.shopStores.length ? '買うものはありません' : '店を選んで、買うものを書く';
   const byStore = state.shopStores.filter(s => open.some(i => i.store_id === s.id)).map(s => s.name);
-  return `${open.length}品（${byStore.slice(0, 2).join('・')}${byStore.length > 2 ? ' ほか' : ''}）`;
+  return `${open.length}品（${byStore.slice(0, 2).join('・')}${byStore.length > 2 ? ' ほか' : ''}）`;   // 個数ではなく品目の数
 }
 
 function todoSummary() {
@@ -119,9 +120,16 @@ function renderShopping() {
         <button type="button" class="text-link" onclick="removeShopStore(${sel.id})">店を削除</button>
       </span>
     </div>
-    <form class="memo-add" id="shop-add" onsubmit="submitShopItem(event)" autocomplete="off">
+    <form class="memo-add shop-add" id="shop-add" onsubmit="submitShopItem(event)" autocomplete="off">
       <input type="text" name="text" maxlength="100" required aria-label="${esc(sel.name)}で買うもの" placeholder="買うものを書く">
-      <button type="submit" class="btn-primary">追加</button>
+      <div class="shop-add-row">
+        <div class="qty-stepper" role="group" aria-label="個数">
+          <button type="button" onclick="stepAddQty(-1)" aria-label="個数を減らす">−</button>
+          <input type="number" name="qty" value="1" min="1" max="99" step="1" inputmode="numeric" aria-label="個数">
+          <button type="button" onclick="stepAddQty(1)" aria-label="個数を増やす">＋</button>
+        </div>
+        <button type="submit" class="btn-primary">追加</button>
+      </div>
     </form>
     ${restock.length ? `<button type="button" class="text-link" onclick="addRestockToShop()">
       ストックの補充が必要な品目（${restock.length}件）をこのメモに足す ›</button>` : ''}
@@ -132,15 +140,55 @@ function renderShopping() {
     ${done.length ? `<div><button type="button" class="btn-ghost btn-small" onclick="clearShopDone(${sel.id})">買ったものを消す（${done.length}）</button></div>` : ''}`;
 }
 
+const qtyOf = r => (Number(r.qty) > 0 ? Number(r.qty) : 1);   // 個数のない以前のメモは1個
+
 function memoRow(kind, r) {
   const label = kind === 'shop' ? (r.done ? '買ったのを取り消す' : '買った') : (r.done ? '未完了に戻す' : '完了にする');
+  const qty = qtyOf(r);
+  // 買い物メモの個数: まだ買っていないものは − ＋ で直せる。買ったものは「×2」と表示だけ
+  const qtyHtml = kind !== 'shop' ? ''
+    : r.done ? (qty > 1 ? `<span class="memo-qty">×${qty}</span>` : '')
+    : `<span class="qty-stepper qty-small" role="group" aria-label="${esc(r.text)}の個数">
+        <button type="button" onclick="changeShopQty(${r.id}, -1)" aria-label="減らす" ${qty <= 1 ? 'disabled' : ''}>−</button>
+        <span class="qty-value" aria-live="polite">${qty}</span>
+        <button type="button" onclick="changeShopQty(${r.id}, 1)" aria-label="増やす" ${qty >= 99 ? 'disabled' : ''}>＋</button>
+      </span>`;
   return `
     <li class="memo-row ${r.done ? 'done' : ''}">
       <button type="button" class="check-btn" role="checkbox" aria-checked="${!!r.done}" aria-label="${esc(r.text)}を${label}"
         onclick="toggleMemo('${kind}', ${r.id})">${r.done ? CHECK_SVG : ''}</button>
       <span class="memo-text" ${kind === 'todo' ? `onclick="editTodo(${r.id})"` : ''}>${esc(r.text)}</span>
+      ${qtyHtml}
       <button type="button" class="btn-del" aria-label="${esc(r.text)}を削除" onclick="deleteMemo('${kind}', ${r.id})">✕</button>
     </li>`;
+}
+
+// 品名の後ろの個数（「卵 ×2」「牛乳2本」「パン 3個」「ポテトチップス 2」など）を取り出す。
+// 「単3電池」のように品名に入っている数字は、後ろに単位も空白もないので個数にしない
+function splitQty(text) {
+  const t = text.normalize('NFKC').trim();
+  const m = t.match(/^(.*?\S)\s*[x×X*＊]\s*(\d{1,2})$/)
+    || t.match(/^(.*?\S)\s*(\d{1,2})\s*(?:個|本|袋|パック|枚|箱|缶|つ|コ|P)$/)
+    || t.match(/^(.*?\D)\s+(\d{1,2})$/);   // 「ポテトチップス 2」（空白のあとの数字だけ）
+  return m ? { text: m[1].trim(), qty: Number(m[2]) } : { text: text.trim(), qty: null };
+}
+
+function clampQty(n) {
+  return Math.min(99, Math.max(1, Math.round(Number(n) || 1)));
+}
+
+function stepAddQty(delta) {
+  const input = document.querySelector('#shop-add input[name="qty"]');
+  if (input) input.value = clampQty(Number(input.value) + delta);
+}
+
+async function changeShopQty(id, delta) {
+  const r = state.shopItems.find(x => x.id === id);
+  if (!r) return;
+  const qty = clampQty(qtyOf(r) + delta);
+  if (qty === qtyOf(r)) return;
+  await DB.putRecord('shop_items', { ...r, qty });
+  await reloadMemos();
 }
 
 function selectShopStore(id) {
@@ -192,12 +240,24 @@ async function removeShopStore(id) {
 
 async function submitShopItem(e) {
   e.preventDefault();
-  const input = e.target.elements.text;
-  const text = input.value.trim();
-  if (!text || state.shopStoreId == null) return;
-  await DB.putRecord('shop_items', { store_id: state.shopStoreId, text, done: false, created_at: new Date().toISOString() });
+  const form = e.target;
+  const parsed = splitQty(form.elements.text.value);
+  if (!parsed.text || state.shopStoreId == null) return;
+  const fieldQty = clampQty(form.elements.qty.value);
+  // 個数の欄を変えていなければ（1のまま）、品名の後ろの「×2」などを使う
+  const qty = fieldQty === 1 && parsed.qty ? clampQty(parsed.qty) : fieldQty;
+  const same = state.shopItems.find(i => i.store_id === state.shopStoreId && !i.done && i.text === parsed.text);
+  if (same) {
+    // 同じものがまだ買っていないまま残っていれば、行を増やさずに個数を足す
+    const total = clampQty(qtyOf(same) + qty);
+    await DB.putRecord('shop_items', { ...same, qty: total });
+    await reloadMemos('#shop-add input[name="text"]');
+    toast(`${parsed.text}を${total}個にしました`);
+    return;
+  }
+  await DB.putRecord('shop_items', { store_id: state.shopStoreId, text: parsed.text, qty, done: false, created_at: new Date().toISOString() });
   requestPersist({ silent: true });
-  await reloadMemos('#shop-add input');   // 続けて書けるように入力欄に戻る
+  await reloadMemos('#shop-add input[name="text"]');   // 続けて書けるように入力欄に戻る（個数は1に戻る）
 }
 
 async function addRestockToShop() {
@@ -205,7 +265,7 @@ async function addRestockToShop() {
   const names = sortByUrgency(state.items.filter(i => i.status !== 'ok')).map(i => i.name).filter(n => !openNames.has(n));
   const now = new Date().toISOString();
   for (const text of names) {
-    await DB.putRecord('shop_items', { store_id: state.shopStoreId, text, done: false, created_at: now });
+    await DB.putRecord('shop_items', { store_id: state.shopStoreId, text, qty: 1, done: false, created_at: now });
   }
   await reloadMemos();
   toast(`${names.length}品をメモに足しました`);
