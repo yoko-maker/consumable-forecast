@@ -12,6 +12,7 @@ const PRECACHE = [
   './frames.js',
   './diary.js',
   './calendar.js',
+  './memos.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',

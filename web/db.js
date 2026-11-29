@@ -2,7 +2,8 @@
 
 const DB = (() => {
   const NAME = 'consumable-forecast';
-  const VER  = 4;   // v2: adjustments（在庫の数え直し） / v3: 支出（expenses・expense_lines・name_links） / v4: 一言日記（diary）
+  const VER  = 5;   // v2: adjustments（在庫の数え直し） / v3: 支出（expenses・expense_lines・name_links） / v4: 一言日記（diary）
+                    // v5: 買い物メモ（shop_stores・shop_items）・やりたいこと（todos）
   let _db = null;
 
   function open() {
@@ -46,6 +47,19 @@ const DB = (() => {
         // 一言日記: 1日1件。{ date: 'YYYY-MM-DD', text, updated_at }
         if (!db.objectStoreNames.contains('diary')) {
           db.createObjectStore('diary', { keyPath: 'date' });
+        }
+        // 買い物メモの店: { id, name, order, created_at }
+        if (!db.objectStoreNames.contains('shop_stores')) {
+          db.createObjectStore('shop_stores', { keyPath: 'id', autoIncrement: true });
+        }
+        // 買い物メモの品目: { id, store_id, text, done, created_at, done_at }
+        if (!db.objectStoreNames.contains('shop_items')) {
+          const s = db.createObjectStore('shop_items', { keyPath: 'id', autoIncrement: true });
+          s.createIndex('store_id', 'store_id', { unique: false });
+        }
+        // やりたいこと: { id, text, done, created_at, done_at }（日付に結びつけない）
+        if (!db.objectStoreNames.contains('todos')) {
+          db.createObjectStore('todos', { keyPath: 'id', autoIncrement: true });
         }
       };
       req.onsuccess  = ({ target: { result } }) => { _db = result; resolve(_db); };
@@ -222,6 +236,50 @@ const DB = (() => {
     });
   }
 
+  // ── 買い物メモ・やりたいこと ─────────────────────────────────────────────
+  // 書き込みは小さな汎用関数で行う（どれも1件ずつの追加・更新・削除だけ）
+
+  async function getAllOf(name) {
+    const t = await tx(name);
+    return wrap(t.objectStore(name).getAll());
+  }
+
+  async function putRecord(name, record) {
+    const t = await tx(name, 'readwrite');
+    const r = { ...record };
+    if (r.id == null) delete r.id;
+    return wrap(t.objectStore(name).put(r));
+  }
+
+  async function deleteRecord(name, id) {
+    const t = await tx(name, 'readwrite');
+    return wrap(t.objectStore(name).delete(id));
+  }
+
+  // 店を消すときは、その店の品目も一緒に消す
+  async function deleteShopStore(id) {
+    const db = await open();
+    const t = db.transaction(['shop_stores', 'shop_items'], 'readwrite');
+    const finished = new Promise((res, rej) => { t.oncomplete = () => res(); t.onerror = () => rej(t.error); });
+    const items = t.objectStore('shop_items');
+    const keys = await wrap(items.index('store_id').getAllKeys(id));
+    keys.forEach(k => items.delete(k));
+    t.objectStore('shop_stores').delete(id);
+    await finished;
+  }
+
+  // 済みの品目（store_id を渡すとその店だけ）・済みのやりたいことをまとめて消す
+  async function clearDone(name, storeId = null) {
+    const t = await tx(name, 'readwrite');
+    const s = t.objectStore(name);
+    const all = await wrap(s.getAll());
+    let n = 0;
+    for (const r of all) {
+      if (r.done && (storeId == null || r.store_id === storeId)) { s.delete(r.id); n++; }
+    }
+    return n;
+  }
+
   // ── diary（一言日記）──────────────────────────────────────────────────────
 
   async function getDiary(date) {
@@ -387,7 +445,8 @@ const DB = (() => {
 
   // ── export / import ───────────────────────────────────────────────────────
 
-  const DATA_STORES = ['items', 'purchases', 'openings', 'adjustments', 'expenses', 'expense_lines', 'name_links', 'diary'];
+  const DATA_STORES = ['items', 'purchases', 'openings', 'adjustments', 'expenses', 'expense_lines', 'name_links', 'diary',
+                       'shop_stores', 'shop_items', 'todos'];
   const STORES = [...DATA_STORES, 'settings'];
 
   async function exportAll() {
@@ -418,6 +477,7 @@ const DB = (() => {
     getOpeningsByItem, addOpening, getOpening, deleteOpening,
     getAdjustmentsByItem, addAdjustment, deleteAdjustment,
     getDiary, getDiaryBetween, putDiary,
+    getAllOf, putRecord, deleteRecord, deleteShopStore, clearDone,
     getExpensesBetween, getAllExpenses, getExpense, getLinesByExpenseIds, getNameLinks,
     saveExpense, deleteExpense, detachPurchaseFromExpense, normalizeName,
     getArchivedItems, removeItemRecords,
