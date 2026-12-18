@@ -2,8 +2,8 @@
 
 const DB = (() => {
   const NAME = 'consumable-forecast';
-  const VER  = 5;   // v2: adjustments（在庫の数え直し） / v3: 支出（expenses・expense_lines・name_links） / v4: 一言日記（diary）
-                    // v5: 買い物メモ（shop_stores・shop_items）・やりたいこと（todos）
+  const VER  = 6;   // v2: adjustments（在庫の数え直し） / v3: 支出（expenses・expense_lines・name_links） / v4: 一言日記（diary）
+                    // v5: 買い物メモ（shop_stores・shop_items）・やりたいこと（todos） / v6: 本棚（books）
   let _db = null;
 
   function open() {
@@ -60,6 +60,12 @@ const DB = (() => {
         // やりたいこと: { id, text, done, created_at, done_at }（日付に結びつけない）
         if (!db.objectStoreNames.contains('todos')) {
           db.createObjectStore('todos', { keyPath: 'id', autoIncrement: true });
+        }
+        // 本棚: 1作品（シリーズ）1件。
+        // { id, title, author, kind: 'novel'|'manga', single: 単巻なら true, status: 単巻の状態,
+        //   volumes: [{ no, status }], note, created_at, updated_at }   status: 'unread'（積読）| 'read'（読んだ）
+        if (!db.objectStoreNames.contains('books')) {
+          db.createObjectStore('books', { keyPath: 'id', autoIncrement: true });
         }
       };
       req.onsuccess  = ({ target: { result } }) => { _db = result; resolve(_db); };
@@ -446,7 +452,7 @@ const DB = (() => {
   // ── export / import ───────────────────────────────────────────────────────
 
   const DATA_STORES = ['items', 'purchases', 'openings', 'adjustments', 'expenses', 'expense_lines', 'name_links', 'diary',
-                       'shop_stores', 'shop_items', 'todos'];
+                       'shop_stores', 'shop_items', 'todos', 'books'];
   const STORES = [...DATA_STORES, 'settings'];
 
   async function exportAll() {

@@ -509,14 +509,16 @@ function dismissNotice() {
 }
 
 // 下のメニュー（左のメニュー）のどれを選択中にするか。ストック・家計簿・設定は「その他」の中
-const NAV_OF = { stock: 'more', add: 'more', expenses: 'more', 'expense-form': 'more', settings: 'more', shopping: 'more', todo: 'more' };
+const NAV_OF = { stock: 'more', add: 'more', expenses: 'more', 'expense-form': 'more', settings: 'more', shopping: 'more', todo: 'more',
+  books: 'more', book: 'more', 'book-form': 'more' };
 const PAGE_TITLES = {
   home: 'ホーム', calendar: 'カレンダー', guitar: 'ギター練習', health: '体調', more: 'その他',
   stock: 'ストック', add: '品目を追加', expenses: '家計簿', 'expense-form': '支出を記録', settings: '設定',
-  shopping: '買い物メモ', todo: 'やりたいこと',
+  shopping: '買い物メモ', todo: 'やりたいこと', books: '本棚', book: '本棚', 'book-form': '本を登録',
 };
 // 「その他」の中の画面では、上の帯に戻るボタンを出す
-const BACK_TO = { stock: 'more', expenses: 'more', settings: 'more', add: 'stock', 'expense-form': 'expenses', shopping: 'more', todo: 'more' };
+const BACK_TO = { stock: 'more', expenses: 'more', settings: 'more', add: 'stock', 'expense-form': 'expenses', shopping: 'more', todo: 'more',
+  books: 'more', book: 'books', 'book-form': 'books' };
 
 function render() {
   renderNotice();
@@ -532,10 +534,15 @@ function render() {
     case 'expense-form': main.innerHTML = renderExpenseForm(); break;
     case 'shopping': main.innerHTML = renderShopping(); break;
     case 'todo':     main.innerHTML = renderTodo();     break;
+    case 'books':    main.innerHTML = renderBooks();    break;
+    case 'book':     main.innerHTML = renderBook();     break;
+    case 'book-form': main.innerHTML = renderBookForm(); break;
     case 'guitar':
     case 'health':   main.innerHTML = '';               break;   // 埋め込み画面（frames.js）
   }
-  const title = state.view === 'expense-form' && state.expDraft?.id != null ? '支出を編集' : PAGE_TITLES[state.view] || '';
+  const title = state.view === 'expense-form' && state.expDraft?.id != null ? '支出を編集'
+    : state.view === 'book-form' && state.bookDraft?.id != null ? '本を編集'
+    : PAGE_TITLES[state.view] || '';
   document.getElementById('page-title').textContent = title;
   document.title = state.view === 'home' ? 'マイログ' : `${title} — マイログ`;
   const back = state.view === 'expense-form' ? (state.expReturn || 'expenses') : BACK_TO[state.view];
@@ -606,6 +613,7 @@ async function loadAll() {
   await loadExpenses();
   await loadDiaryToday();
   await loadMemos();
+  await loadBooks();
   invalidateCalendar();   // 支出などが変わったかもしれないので、カレンダーは次の表示で読み直す
   updateAppBadge();
   render();
@@ -1082,8 +1090,9 @@ async function importData(e) {
     const nHealthDays = new Set((data.health?.hc_entries ?? []).map(e => e?.date)).size;
     const nDiary = (data.diary ?? []).length;
     const nMemo = (data.shop_items ?? []).length + (data.todos ?? []).length;
+    const nBooks = (data.books ?? []).length;
     const parts = [
-      `品目${data.items.length}件`, nExp ? `支出${nExp}件` : '', nDiary ? `日記${nDiary}日` : '', nMemo ? `メモ${nMemo}件` : '',
+      `品目${data.items.length}件`, nExp ? `支出${nExp}件` : '', nDiary ? `日記${nDiary}日` : '', nMemo ? `メモ${nMemo}件` : '', nBooks ? `本棚${nBooks}作品` : '',
       data.guitar ? `ギター練習の記録${nGuitar ?? 0}件` : '', data.health ? `体調の記録${nHealthDays}日` : '',
     ].filter(Boolean).join('・');
     if (!confirm(`${parts}を読み込みます。今のデータは置き換わります。よろしいですか？`)) return;
@@ -1103,7 +1112,7 @@ async function importData(e) {
 }
 
 async function confirmDeleteAll() {
-  if (!confirm('全データ（ストック・家計簿・日記・メモ・ギター練習・体調の記録）を削除します。この操作は取り消せません。')) return;
+  if (!confirm('全データ（ストック・家計簿・日記・メモ・本棚・ギター練習・体調の記録）を削除します。この操作は取り消せません。')) return;
   await DB.importAll({ items: [], purchases: [], openings: [], adjustments: [] });
   guitarClear();
   healthClear();
@@ -1300,7 +1309,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   // 'soon' は以前の「そろそろ」タブ（通知・ショートカットの古い URL）
   if (['stock', 'soon'].includes(params.get('view'))) state.view = 'stock';
   if (params.get('view') === 'expenses') state.view = 'expenses';
-  if (['guitar', 'health', 'calendar', 'more', 'shopping', 'todo'].includes(params.get('view'))) state.view = params.get('view');
+  if (['guitar', 'health', 'calendar', 'more', 'shopping', 'todo', 'books'].includes(params.get('view'))) state.view = params.get('view');
   if (params.get('view') === 'expense-new') { state.view = 'expenses'; state.openNewExpense = true; }
 
   document.querySelectorAll('.nav-item').forEach(t =>
