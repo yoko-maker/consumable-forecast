@@ -68,7 +68,12 @@ function renderMemoLinks() {
       <span aria-hidden="true" style="flex:none;color:var(--muted)">›</span>
     </button>`;
   return row('shopping', 'shopping', '買い物メモ', shoppingSummary())
-    + row('todo', 'todo', 'やりたいこと', todoSummary());
+    + row('todo', 'todo', 'やりたいこと', todoSummary())
+    + `<button type="button" class="more-item" onclick="showView('books')">
+      <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${BOOK_ICON}</svg>
+      <span>本棚<small>${esc(bookshelfSummary())}</small></span>
+      <span aria-hidden="true" style="flex:none;color:var(--muted)">›</span>
+    </button>`;
 }
 
 // ホームのメモ欄
@@ -157,10 +162,17 @@ function memoRow(kind, r) {
     <li class="memo-row ${r.done ? 'done' : ''}">
       <button type="button" class="check-btn" role="checkbox" aria-checked="${!!r.done}" aria-label="${esc(r.text)}を${label}"
         onclick="toggleMemo('${kind}', ${r.id})">${r.done ? CHECK_SVG : ''}</button>
-      <span class="memo-text" ${kind === 'todo' ? `onclick="editTodo(${r.id})"` : ''}>${esc(r.text)}</span>
+      <span class="memo-text" ${kind === 'todo' ? `onclick="editTodo(${r.id})"` : ''}>${esc(r.text)}${ownedBadge(kind, r)}</span>
       ${qtyHtml}
       <button type="button" class="btn-del" aria-label="${esc(r.text)}を削除" onclick="deleteMemo('${kind}', ${r.id})">✕</button>
     </li>`;
+}
+
+// 買い物メモに書いた本が本棚にあれば「本棚にあり（5巻・積読）」と出す（重複買いを防ぐ）
+function ownedBadge(kind, r) {
+  if (kind !== 'shop' || r.done) return '';
+  const hit = ownedBookFor(r.text);
+  return hit ? `<button type="button" class="memo-owned" onclick="openBook(${hit.book.id})">本棚にあり（${esc(hit.label)}）</button>` : '';
 }
 
 // 品名の後ろの個数（「卵 ×2」「牛乳2本」「パン 3個」「ポテトチップス 2」など）を取り出す。
@@ -258,6 +270,8 @@ async function submitShopItem(e) {
   await DB.putRecord('shop_items', { store_id: state.shopStoreId, text: parsed.text, qty, done: false, created_at: new Date().toISOString() });
   requestPersist({ silent: true });
   await reloadMemos('#shop-add input[name="text"]');   // 続けて書けるように入力欄に戻る（個数は1に戻る）
+  const owned = ownedBookFor(parsed.text);
+  if (owned) toast(`本棚にあります: 「${owned.book.title}」${owned.book.single ? '' : ' '}${owned.label}`);
 }
 
 async function addRestockToShop() {
